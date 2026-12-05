@@ -23,7 +23,8 @@ jobs:
       #
       # SolsticaKalendaro.App.Tests covers the app's own date wording and the acknowledgements'
       # strings, which need no MAUI and so build here: it links in the one file that holds the
-      # wording, with the four string files beside it. Everything else in the app does need MAUI and is not tested.
+      # wording, with the four string files beside it. Everything else in the app does need
+      # MAUI and is not tested.
       - name: Restore
         run: |
           dotnet restore tests/SolsticaKalendaro.Core.Tests

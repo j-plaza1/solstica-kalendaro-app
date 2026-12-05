@@ -292,11 +292,10 @@ Play's Data safety form before the release.
 
 `src/SolsticaKalendaro.App` is the Android app, all of it under one `NavigationPage`: the year
 view, the detail of one day, the "Go to" panel — a year typed, a period chosen, or a day named
-in either calendar — Options, Acknowledgements, About, the period, and the introduction. The ⋮ menu
-holds four of them, in this order: Options, How to read it (the introduction), Acknowledgements
-and About; its accessibility hint, `HintMenu`, names all four and changes when they do.
-Everything is pushed on top of the year rather than replacing
-it, so coming back finds it where the reader left it. A year asked for by name is the exception:
+in either calendar — Options, Acknowledgements, About, the period, and the introduction. The
+⋮ menu holds four of them, in this order: Options, How to read it (the introduction),
+Acknowledgements and About; its accessibility hint, `HintMenu`, names all four and changes when
+they do. Everything is pushed on top of the year rather than replacing it, so coming back finds it where the reader left it. A year asked for by name is the exception:
 it opens at its top, and a day asked for opens centred and **marked** (`IsMarked` on the cell or
 the band, an outline because today is a fill and one day can be both). The mark survives
 scrolling, the day detail and Today; it goes whenever `ShowYear` builds the rows again.

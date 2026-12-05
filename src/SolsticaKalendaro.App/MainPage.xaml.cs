@@ -378,7 +378,8 @@ public partial class MainPage : ContentPage
         }
 
         // The menu is a list of words, not part of the grid, so it grows with the text.
-        foreach (var item in new[] { OptionsItem, HowToReadItem, AcknowledgementsItem, AboutItem }) StyleMenuItem(item);
+        foreach (var item in new[] { OptionsItem, HowToReadItem, AcknowledgementsItem, AboutItem })
+            StyleMenuItem(item);
     }
 
     /// <summary>The menu reads as a list of things to do, so its text is the ordinary ink.</summary>
