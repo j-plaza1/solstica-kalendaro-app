@@ -216,6 +216,12 @@ public partial class MainPage : ContentPage
         Navigation.PushModalAsync(new IntroPage(firstTime: false));
     }
 
+    private void OnAcknowledgementsClicked(object? sender, EventArgs e)
+    {
+        MenuOverlay.IsVisible = false;
+        Navigation.PushAsync(new AcknowledgementsPage());
+    }
+
     private void OnAboutClicked(object? sender, EventArgs e)
     {
         MenuOverlay.IsVisible = false;
@@ -372,7 +378,7 @@ public partial class MainPage : ContentPage
         }
 
         // The menu is a list of words, not part of the grid, so it grows with the text.
-        foreach (var item in new[] { OptionsItem, HowToReadItem, AboutItem }) StyleMenuItem(item);
+        foreach (var item in new[] { OptionsItem, HowToReadItem, AcknowledgementsItem, AboutItem }) StyleMenuItem(item);
     }
 
     /// <summary>The menu reads as a list of things to do, so its text is the ordinary ink.</summary>
@@ -398,6 +404,7 @@ public partial class MainPage : ContentPage
         TodayButton.Text = AppStrings.Today;
         OptionsItem.Text = AppStrings.MenuOptions;
         HowToReadItem.Text = AppStrings.MenuHowToRead;
+        AcknowledgementsItem.Text = AppStrings.MenuAcknowledgements;
         AboutItem.Text = AppStrings.MenuAbout;
 
         SemanticProperties.SetHint(PreviousYearButton, AppStrings.HintPreviousYear);

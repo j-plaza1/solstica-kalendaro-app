@@ -165,7 +165,8 @@ request rather than a surprise at the moment of publishing.
 ```
 src/SolsticaKalendaro.Core        conversion library — no UI dependencies
 src/SolsticaKalendaro.App         the Android app: .NET MAUI, year view, day detail, panel,
-                                  period, options, about and the introduction
+                                  period, options, acknowledgements, about and the
+                                  introduction
 tests/SolsticaKalendaro.Core.Tests
 tools/ReleaseVersion               what version a release run is building
 tools/r8-coverage.py               how much of the DEX code R8 covered, and whether
