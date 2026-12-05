@@ -74,13 +74,16 @@
     <value>Va a la fecha de hoy</value>
   </data>
   <data name="HintMenu" xml:space="preserve">
-    <value>Opciones, cómo se lee y acerca de</value>
+    <value>Opciones, cómo se lee, agradecimientos y acerca de</value>
   </data>
   <data name="MenuOptions" xml:space="preserve">
     <value>Opciones</value>
   </data>
   <data name="MenuHowToRead" xml:space="preserve">
     <value>Cómo se lee</value>
+  </data>
+  <data name="MenuAcknowledgements" xml:space="preserve">
+    <value>Agradecimientos</value>
   </data>
   <data name="MenuAbout" xml:space="preserve">
     <value>Acerca de</value>
@@ -465,5 +468,20 @@
   </data>
   <data name="MoreInfo" xml:space="preserve">
     <value>Más información ›</value>
+  </data>
+  <data name="SectionEsperanto" xml:space="preserve">
+    <value>Esperanto</value>
+  </data>
+  <data name="AcknowledgementsEsperanto" xml:space="preserve">
+    <value>A la Associació Catalana d'Esperanto (KEA), y muy especialmente a Karles Berga, por la revisión de todos los textos en esperanto de la app.</value>
+  </data>
+  <data name="SectionTesting" xml:space="preserve">
+    <value>Pruebas</value>
+  </data>
+  <data name="AcknowledgementsTesting" xml:space="preserve">
+    <value>A mi familia, que me ha ayudado a probar la app: {0}.</value>
+  </data>
+  <data name="AcknowledgementsTesters" xml:space="preserve">
+    <value>Adrià, Alba, Albert, Amanda, los Andreus, Anna, Emma, Gerard, los Joseps, Maria, Marina, Marta, Montse y Roser</value>
   </data>
 </root>

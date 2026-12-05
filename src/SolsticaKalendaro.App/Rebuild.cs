@@ -11,7 +11,7 @@ public static class Rebuild
     /// <summary>
     /// The year the reader was on, at the row they had reached, and Options behind it at the
     /// same scroll if that is where they were. Any other page on top — a day, a period, About,
-    /// the panel — is left behind: the year underneath is what has to survive.
+    /// Acknowledgements, the panel — is left behind: the year underneath is what has to survive.
     /// </summary>
     public static void WhereTheReaderStands()
     {

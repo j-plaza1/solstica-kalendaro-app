@@ -26,14 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 21, not 17: .NET 11's Android workload asks for a JDK between 21 and 25, and
+      # refuses to build under an older one.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Install the MAUI Android workload
         run: dotnet workload install maui-android
@@ -93,8 +95,12 @@ jobs:
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
 
+      # PublishReadyToRun is on by default for a Release Android build on CoreCLR, and the
+      # runtime packs it compiles against are brought in by the restore, not by the publish.
+      # A plain restore followed by `--no-restore` therefore ends in NETSDK1094, asking to be
+      # restored again. Said here, the restore fetches them. CI's build says the same.
       - name: Restore
-        run: dotnet restore src/SolsticaKalendaro.App
+        run: dotnet restore src/SolsticaKalendaro.App -p:PublishReadyToRun=true
 
       # The passwords go in as `env:NAME` rather than as values. That is .NET Android's own
       # syntax for reading a password out of the environment, which keeps it off the command
@@ -109,7 +115,7 @@ jobs:
           dotnet publish src/SolsticaKalendaro.App
           --no-restore
           --configuration Release
-          --framework net10.0-android
+          --framework net11.0-android
           -p:ApplicationDisplayVersion=${{ steps.version.outputs.display }}
           -p:ApplicationVersion=${{ steps.version.outputs.code }}
           -p:AndroidPackageFormats=aab%3Bapk
@@ -130,9 +136,9 @@ jobs:
           # so there is no half-read pipe for pipefail to turn into a failed step.
           locate() {
             local hit
-            hit=$(find src/SolsticaKalendaro.App/bin/Release/net10.0-android/publish \
+            hit=$(find src/SolsticaKalendaro.App/bin/Release/net11.0-android/publish \
                        -name "*-Signed.$1" -print -quit 2>/dev/null)
-            [ -n "$hit" ] || hit=$(find src/SolsticaKalendaro.App/bin/Release/net10.0-android \
+            [ -n "$hit" ] || hit=$(find src/SolsticaKalendaro.App/bin/Release/net11.0-android \
                                         -name "*-Signed.$1" -print -quit)
             printf '%s' "$hit"
           }
@@ -194,6 +200,48 @@ jobs:
           agrees "AAB" "$(sed -n 's/.*SHA256: *//p' aab-certs.txt | head -1)"
 
           echo "Both packages carry the certificate the README names."
+
+      # What Play will read, read here first: the bundle carries R8's own account of how
+      # much of the DEX code it covered, and from February 2027 Play asks for at least
+      # 25 % of each. CI reads the same figures on every pull request, from the copy the
+      # build leaves in obj/; this one is the bundle itself, the file about to be kept for
+      # upload, checked beside its signature rather than taken on trust from another run.
+      - name: R8 covered enough of the DEX code
+        env:
+          BUNDLE: ${{ steps.package.outputs.bundle }}
+        run: |
+          set -euo pipefail
+
+          metadata="$RUNNER_TEMP/r8.json"
+          inside=BUNDLE-METADATA/com.android.tools/r8.json
+
+          unzip -p "$BUNDLE" "$inside" > "$metadata" || {
+            echo "::error::The bundle carries no $inside, so R8 did not run on it."
+            exit 1
+          }
+
+          cat "$metadata"
+          echo
+          python3 tools/r8-coverage.py "$metadata"
+
+      # R8's deobfuscation map, which turns an obfuscated stack trace back into names.
+      # Play takes it from inside the bundle, where the publish puts it, so there is
+      # nothing to upload by hand beside the bundle. It is checked because a bundle that
+      # reached Play without it is a crash report nobody can read.
+      - name: The bundle carries the deobfuscation map
+        env:
+          BUNDLE: ${{ steps.package.outputs.bundle }}
+        run: |
+          set -euo pipefail
+
+          map=BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
+
+          unzip -l "$BUNDLE" "$map" | grep -q "$map" || {
+            echo "::error::The bundle carries no $map, so Play would have no names for a stack trace."
+            exit 1
+          }
+
+          echo "The bundle carries $map."
 
       - name: Remove the signing key
         if: always()

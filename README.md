@@ -50,7 +50,8 @@ The app is on Google Play:
 That is the way to install it, because it then updates itself.
 
 Each release also carries the APK, for anyone who would rather not use Google Play. It needs
-Android 5.0 or newer.
+Android 7.0 or newer. Up to 2.1.1.0 it ran on Android 5.0; from 2.1.1.1 the app is built with
+.NET 11, whose runtime begins at Android 7.0, and a device on 5.x or 6.x keeps 2.1.1.0.
 
 1. Open [Releases](https://github.com/j-plaza1/solstica-kalendaro-app/releases) and
    download `solstica-kalendaro-N.M.O.P.apk`.
@@ -164,9 +165,12 @@ request rather than a surprise at the moment of publishing.
 ```
 src/SolsticaKalendaro.Core        conversion library — no UI dependencies
 src/SolsticaKalendaro.App         the Android app: .NET MAUI, year view, day detail, panel,
-                                  period, options, about and the introduction
+                                  period, options, acknowledgements, about and the
+                                  introduction
 tests/SolsticaKalendaro.Core.Tests
 tools/ReleaseVersion               what version a release run is building
+tools/r8-coverage.py               how much of the DEX code R8 covered, and whether
+                                   that clears Google Play's threshold
 ```
 
 `SolsticaKalendaro.Core` is deliberately free of any MAUI reference. It is the executable
@@ -222,7 +226,7 @@ was. It is the only such change in the whole tabulated window.
 
 ## Getting started
 
-Requires the .NET 10 SDK.
+Requires the .NET 11 SDK.
 
 ```bash
 dotnet test tests/SolsticaKalendaro.Core.Tests    # the core library and its test suite
@@ -232,13 +236,20 @@ The app targets Android only for now, and needs the MAUI Android workload:
 
 ```bash
 dotnet workload install maui-android
-dotnet build src/SolsticaKalendaro.App -f net10.0-android -t:Run   # deploy to a running device
+dotnet build src/SolsticaKalendaro.App -f net11.0-android -t:Run   # deploy to a running device
 ```
 
 **Clone to a path with no non-ASCII characters.** Android's `aapt2` refuses to compile
 resources under one and fails with `APT2265`, which reads as a resource error rather than
 a path error. Accents, emoji and the like in any parent folder are enough. The core
 library and its tests do not care; only the Android build does.
+
+**A Release build runs R8** over the Java side, shrinking it and renaming the members that
+are not reachable from outside their own class or package. That is what makes the shipped
+package small enough and obfuscated enough for Google Play: the DEX goes from 16.8 to
+4.9 MiB and the APK from 27.3 to 23.2, at the cost of a slower Release build.
+A Debug build is untouched. CI reads R8's own account of what it covered and fails if any
+of the three figures Play asks about falls below 25 %.
 
 ## Typefaces
 

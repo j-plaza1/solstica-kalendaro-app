@@ -4,13 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Requires the .NET 10 SDK. `Directory.Build.props` sets `TreatWarningsAsErrors` and
+Requires the .NET 11 SDK. `Directory.Build.props` sets `TreatWarningsAsErrors` and
 `EnforceCodeStyleInBuild` for every project, so a style violation fails the build.
 
 ```bash
 dotnet test tests/SolsticaKalendaro.Core.Tests     # core library + test suite
+dotnet test tests/SolsticaKalendaro.App.Tests      # the app's words, in four languages
 dotnet test tests/SolsticaKalendaro.Core.Tests --filter FullyQualifiedName~EveryDayRoundTrips
-dotnet build src/SolsticaKalendaro.App -f net10.0-android -t:Run   # deploy to a device
+dotnet build src/SolsticaKalendaro.App -f net11.0-android -t:Run   # deploy to a device
 ```
 
 Scope build and test commands to a project rather than the solution: a bare
@@ -20,6 +21,19 @@ Android SDK. CI does the same, for the same reason.
 **The Android build fails under a non-ASCII path** with `APT2265` — `aapt2` rejects
 accents and emoji anywhere in the path, and the error names resources, not the path.
 The core library and tests are unaffected.
+
+**The app runs on Android 7.0 (API 24) and upwards, which is .NET 11's floor rather than a
+choice of ours.** CoreCLR is the only runtime .NET 11 gives a MAUI Android app, and it needs
+API 24; `SupportedOSPlatformVersion` says `24.0` and the manifest names no `minSdkVersion` of
+its own, so that one is what the package carries. A device on Android 5 or 6 keeps v2.1.1.0,
+the last release built on .NET 10, and the README says so where it says how to install.
+
+**A Release Android build compiles ReadyToRun, and its runtime packs come from the restore.**
+`PublishReadyToRun` is on by default on CoreCLR, and packaging an APK runs the publish pipeline
+even under `dotnet build`, so this is not the release's problem alone. A plain `dotnet restore`
+followed by `--no-restore` ends in `NETSDK1094`, asking to be restored again. **Both workflows
+tell their restore step `-p:PublishReadyToRun=true`**, and a restore that forgets it fails the
+step after it rather than the one it is in.
 
 CI (`.github/workflows/ci.yml`) runs on push to `main` and on PRs, in two jobs: one restores,
 builds and tests the core in Release, scoped to the test project; the other installs the
@@ -98,6 +112,49 @@ for the bundle, because `apksigner` does not read a bundle — and compared agai
 Google Play's — Play re-signs what it distributes, so only the project's applies here.
 Either one disagreeing ends the run.
 
+**A Release build runs R8, and Debug does not.** `AndroidLinkTool=r8` in the app's csproj
+is what turns it on; `EnableR8` and `AndroidLinkMode=r8` are not properties that do,
+whatever they look like. Without it the SDK runs D8 alone: no Java shrinking, no renaming
+and no mapping file. It is set for Release and Android only, because its only purpose is
+the shipped package and an edit-and-run cycle should not pay for it; trimming, which is the
+.NET side of the same idea, is unaffected.
+
+`AndroidR8ObfuscationMode` is `private-members`, which renames the Java members R8 can
+prove are reachable only from inside their own class or package and leaves class names and
+public and protected members alone. **That is what JNI needs**: .NET Android binds Java by
+name at run time, and a renamed public class or member is one the binding can no longer
+find. A stronger mode would rename exactly those. It is .NET 11's default once R8 is on,
+and it is written down anyway — the app's correctness rests on it rather than on a default,
+and this default has changed once already, the SDK having forced `-dontobfuscate` before.
+
+It needs the **37.x Android SDK of .NET 11** (`Microsoft.Android.Sdk`, 37.2.29 at the time
+of writing, which `dotnet workload list` prints as the `android` manifest version). Before
+it, the SDK passed `-dontobfuscate` to R8 whatever was asked of it, so nothing was renamed
+and Play's figure stayed at 1 %.
+
+**Google Play asks for 25 %.** From February 2027 a bundle's DEX code must be at least 25 %
+optimized, 25 % shrunk and 25 % obfuscated, and a build that was never obfuscated is also
+reported as missing a deobfuscation file. R8 writes what it achieved into `r8.json`:
+`tools/r8-coverage.py` is the one statement of the rule and reads either copy of that file.
+**R8 reports the share it did *not* do**, so each figure is a complement — 25 % done is at
+most 75 % left — which is the easiest thing to get backwards. CI runs it in the Android job,
+on `obj/Release/net11.0-android/r8.json`, which a plain `dotnet build` writes, so every pull
+request sees the figures; `release.yml` runs it again on the bundle it is about to keep,
+beside the signature check, because that is the file Play will read.
+
+**The deobfuscation map goes to Play inside the bundle** — the publish puts it at
+`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`, and the R8 metadata at
+`BUNDLE-METADATA/com.android.tools/r8.json`. Neither is uploaded by hand and neither is
+attached to the GitHub release; `release.yml` checks the map is there, because a bundle that
+reached Play without one is a crash report nobody can read. A copy of the map is left in the
+publish folder as `mapping.txt`, which is where to look when reading a local stack trace.
+
+**Any keep rule carries the error it prevents.** The app needs none today: the whole of it
+was walked on API 24 and on API 37 with nothing in the logcat. If one becomes necessary it
+goes in a `proguard.cfg` named by `ProguardConfiguration`, one rule at a time, each with a
+comment naming the `NoSuchFieldError`, `NoSuchMethodError` or `ClassNotFoundException` it
+answers — a rule whose reason is not written down is one nobody can ever remove.
+
 ## The app's words assume a reader who has not read the document
 
 Someone using the app has not read the proposal and should not have to. Every string in the
@@ -131,6 +188,56 @@ absent. The criterion above applies to all four, not only to the one it was writ
 Never translated: the names of the blocks (`Unua`, `Jarmezo`) and of the festivities
 (`Jarkomenco`, `Supertago`). Translated: weekdays, the notes beside a block's name, and every
 Gregorian date, which takes its shape from the chosen language.
+
+**The Esperanto is Karles Berga's.** Karles Berga, of the Associació Catalana d'Esperanto,
+read every Esperanto string and corrected it; `AppStrings.eo.resx` carries his wording and
+not a translation of the Catalan made here. A change to it is a change to someone else's
+reviewed text: a new string is written here and his review is what it is still waiting for.
+
+**How a long date joins its day to its month is each language's own, and only Catalan's and
+English's can be left to the platform.** Catalan's date patterns take the genitive, so `d MMMM`
+writes *21 de desembre* and *1 d'abril* with the elision in it; English wants no preposition at
+all. Spanish's genitive month is the bare name, so the platform writes *21 diciembre* and the
+*de* is `GregorianDates`'s own — over a month name stripped of any the culture data carried, so
+that a device spelling the month *de diciembre* still reads *21 de diciembre* and never
+*21 de de diciembre*. The short labels — the Jarfino and Supertago bands, the grid's cells —
+carry no preposition in either language: they stand beside a number in a space with no room for
+one, which is what `MonthName` strips it for.
+
+**An Esperanto date is an ordinal, and carries its own article.** *la 14-a de novembro 2031*:
+the day as an ordinal, the month spelled out and lower case, joined by *de*. Where the date is
+a bare answer to "when?" — *it begins on the 14th* — the ordinal takes the accusative *-an*;
+where it stands on its own, or follows a preposition such as *je*, it is *-a*. The two are
+`GregorianDates.LongAccusative` and `GregorianDates.Long`, and which one a screen wants is a
+fact about its sentence, so the screen chooses.
+
+The article is part of the date and not of the sentence around it, so the four Esperanto
+templates that take a date read `komenciĝi {0}` rather than `komenciĝi la {0}`. Catalan,
+Spanish and English leave their article to the template, which is where it belongs for them:
+theirs varies with the sentence and not with the date. **This is the one asymmetry between
+`Text`'s four languages, and it is deliberate** — a template cannot supply an article without
+knowing which of the two Esperanto forms is coming.
+
+**Esperanto's twelve month names are written in `GregorianDates` rather than read from the
+platform.** .NET's own culture data has written them capitalised, and the data an Android
+device carries need not be the data the machine that built the app carries, so the platform
+cannot be asked for a month that is dependably lower case. `Language.Resolve` therefore hands
+out the app's Esperanto even to a device set to Esperanto, where the other three languages get
+the device's own. Nothing else about the culture is replaced: the weekdays, the date patterns
+and the numbers stay the platform's, which is why the Gregorian heading of the day detail and
+the date picker's field need no Esperanto in them — they ask .NET for `"D"` and the month
+inside it is already ours.
+
+**Those patterns are not the same on every platform, and a test must not pin them.** On Android
+and on CI's Linux, `"D"` writes the Esperanto date with an article — *vendredo, la 14-a de
+novembro 2031* — and the Catalan one with *del 2031*; on Windows it writes neither. That is CLDR
+differing by platform, not the app, and the first version of these tests pinned the Windows
+strings and failed on CI for exactly that. `GregorianDatesTests.FullDate` therefore asserts what
+the app puts **inside** the pattern — the weekday, the day joined to its month, the year — and
+never the whole string. **The date picker's dialog is not covered at all**:
+Android draws it from the device's own locale, not from the language chosen in the app, so on an
+English phone it reads *Mon, Dec 22* whatever the app is set to. That is Android's answer and
+not the app's.
 
 ## The proposal is the source of truth
 
@@ -175,12 +282,23 @@ the dark one. The header is `datePickerHeader`, **the same deeper accent in both
 because the platform writes the date on it in white either way and white on the dark accent is
 2.7:1; on this one it is 5.3:1. The dark half of the rest is in `values-night`.
 
+**The manifest declares no permissions.** The app makes no network connections: a tapped link
+goes to the browser through `Launcher.OpenAsync`, which needs none. The one permission in the
+merged Release manifest, `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, is declared by
+`androidx.core` for the receivers it registers at runtime — signature-level and internal to the
+app — and stays. **Adding one is a decision, not an implementation detail**, `INTERNET` above
+all: it is discussed and decided first, and it means `PRIVACY.md` changes in the same commit and
+Play's Data safety form before the release.
+
 `src/SolsticaKalendaro.App` is the Android app, all of it under one `NavigationPage`: the year
 view, the detail of one day, the "Go to" panel — a year typed, a period chosen, or a day named
-in either calendar — Options, About, the period, and the introduction. Everything is pushed on top of the year rather than replacing
-it, so coming back finds it where the reader left it. A year asked for by name is the exception:
-it opens at its top, and a day asked for opens centred and **marked** (`IsMarked` on the cell or
-the band, an outline because today is a fill and one day can be both). The mark survives
+in either calendar — Options, Acknowledgements, About, the period, and the introduction. The
+⋮ menu holds four of them, in this order: Options, How to read it (the introduction),
+Acknowledgements and About; its accessibility hint, `HintMenu`, names all four and changes when
+they do. Everything is pushed on top of the year rather than replacing it, so coming back finds
+it where the reader left it. A year asked for by name is the exception: it opens at its top,
+and a day asked for opens centred and **marked** (`IsMarked` on the cell or the band, an
+outline because today is a fill and one day can be both). The mark survives
 scrolling, the day detail and Today; it goes whenever `ShowYear` builds the rows again.
 `ChoiceRow` draws one line of a list to choose from and `YearField` a year typed into one, and
 both are shared, so the second list — or field — a reader meets reads like the first.
@@ -204,6 +322,13 @@ the proposal it implements, and the licences. It shows no signing fingerprint �
 its own verifies nothing, and the check belongs before installing, against the README. `Links`
 holds the repository and releases URLs; the article's own stays in the core beside the version
 it belongs to, and is not copied.
+
+`AcknowledgementsPage` thanks who helped, in About's style and nothing else: a title and two
+sections, the Esperanto's review by Karles Berga and the KEA, and the family who tested the app,
+with no button and no link. The testers are a string of their own per language,
+`AcknowledgementsTesters`, because two entries carry that language's article and plural; the
+names are first names only, of the people who agreed to appear, and are not to be added to
+without asking them. Like About, a rebuild leaves it behind and returns to the year.
 
 `PeriodPage` says one row of section 9.3 in sentences — the seasons' days, the blocks' widths,
 and what changed when the period began — with arrows that walk the table on the page itself and
@@ -264,8 +389,18 @@ with the document. `YearView` projects an outline into bindable rows and `Text` 
 Catalan, which is the whole of the app's own logic: which Gregorian month to repeat, what to
 call a block, how to say "demà". The core writes no sentences, so all of that belongs here.
 
+`GregorianDates` is the one piece of that which is tested, and the shape of it says why.
+It writes a Gregorian date in any of the four languages, and it has **no MAUI in it**: every
+method takes the culture to write in and reads its template with that same culture, rather
+than asking `Language` for the language in force — `Language` reads the reader's stored choice
+and so reaches MAUI. `Text` holds the wrappers that pass the language in force, and
+`YearView` asks it for the bands' and the cells' dates. That is what lets
+`tests/SolsticaKalendaro.App.Tests` link the file in and read four languages in one run.
+**Anything else moved out of the app for testing should move the same way** — a file with the
+culture passed in and nothing of the device in it — rather than by making the app referenceable.
+
 Its csproj blanks the `TargetFramework` inherited from `Directory.Build.props`, which would
-otherwise win over `TargetFrameworks` and silently build it as plain `net10.0`.
+otherwise win over `TargetFrameworks` and silently build it as plain `net11.0`.
 
 The conversion is built in four layers, each answering one question:
 
@@ -353,6 +488,18 @@ the whole tabulated window, not a handful of examples: every day round-trips, co
 Gregorian days map to consecutive Solstica days, every block starts on a Monday in every
 period, the table tiles 2000–10000 without gap or overlap. New conversion code should be
 covered the same way — assert the invariant across all periods rather than spot-checking dates.
+
+`tests/SolsticaKalendaro.App.Tests` covers the app's date wording, in all four languages and
+in every place a screen shows a Gregorian date, and the acknowledgements: every string of that
+page in every language's own file, and the same fourteen testers in the same order once each
+language's article and plural are taken off. **The app cannot be referenced** — it is a
+MAUI Android project, and these tests run wherever the core's do — so the project links in
+`GregorianDates.cs` and embeds the four `AppStrings*.resx` beside it, with the app's
+`RootNamespace` so that the templates are found under the names the app looks them up by.
+A sentence is therefore asserted against the template that ships and not against a copy.
+The Catalan, Spanish and English rows are pinned at the values they gave before the Esperanto
+was touched, so a change to one language cannot quietly reach another. Both projects are built
+and run by CI's first job; neither builds the solution.
 
 ## Naming
 

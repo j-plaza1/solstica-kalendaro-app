@@ -8,26 +8,37 @@ on:
 
 jobs:
   core:
-    name: Core library and tests
+    name: Core library and tests, and the app's words
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
-      # Scoped to the test project, which pulls in the core library. Building the
-      # whole solution would drag in SolsticaKalendaro.App, and this runner has no
+      # Scoped to the two test projects, one of which pulls in the core library. Building
+      # the whole solution would drag in SolsticaKalendaro.App, and this runner has no
       # MAUI workloads: the Android build belongs in the job below.
+      #
+      # SolsticaKalendaro.App.Tests covers the app's own date wording and the acknowledgements'
+      # strings, which need no MAUI and so build here: it links in the one file that holds the
+      # wording, with the four string files beside it. Everything else in the app does need
+      # MAUI and is not tested.
       - name: Restore
-        run: dotnet restore tests/SolsticaKalendaro.Core.Tests
+        run: |
+          dotnet restore tests/SolsticaKalendaro.Core.Tests
+          dotnet restore tests/SolsticaKalendaro.App.Tests
 
       - name: Build
-        run: dotnet build tests/SolsticaKalendaro.Core.Tests --no-restore --configuration Release
+        run: |
+          dotnet build tests/SolsticaKalendaro.Core.Tests --no-restore --configuration Release
+          dotnet build tests/SolsticaKalendaro.App.Tests --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test tests/SolsticaKalendaro.Core.Tests --no-build --configuration Release --verbosity normal
+        run: |
+          dotnet test tests/SolsticaKalendaro.Core.Tests --no-build --configuration Release --verbosity normal
+          dotnet test tests/SolsticaKalendaro.App.Tests --no-build --configuration Release --verbosity normal
 
       # The version a release would be given, worked out here on every pull request rather
       # than for the first time while publishing. A production tag is among them: that path
@@ -83,20 +94,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 21, not 17: .NET 11's Android workload asks for a JDK between 21 and 25, and
+      # refuses to build under an older one.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Install the MAUI Android workload
         run: dotnet workload install maui-android
 
+      # PublishReadyToRun is on by default on CoreCLR, and packaging an Android app in
+      # Release runs the publish pipeline even for `dotnet build`. The runtime packs it
+      # compiles against are brought in by the restore, so a plain restore followed by
+      # `--no-restore` ends in NETSDK1094, asking to be restored again.
       - name: Restore
-        run: dotnet restore src/SolsticaKalendaro.App
+        run: dotnet restore src/SolsticaKalendaro.App -p:PublishReadyToRun=true
 
       # Build rather than publish: this job answers "does the app still compile, and do
       # its resources and fonts still pack?", which is the question a pull request asks.
@@ -108,7 +125,20 @@ jobs:
       - name: Build
         run: >
           dotnet build src/SolsticaKalendaro.App
-          -f net10.0-android
+          -f net11.0-android
           --no-restore
           --configuration Release
           -p:AndroidKeyStore=false
+
+      # Google Play's threshold for DEX code, read on every pull request rather than for
+      # the first time while publishing. R8 writes what it achieved beside the DEX, and
+      # the build above writes that file whether or not it packages a bundle, so the
+      # figures are here already. The rule itself is in the script, which the release runs
+      # too, on the bundle it is about to hand to Play.
+      - name: R8 covered enough of the DEX code
+        run: |
+          set -euo pipefail
+          metadata=src/SolsticaKalendaro.App/obj/Release/net11.0-android/r8.json
+          cat "$metadata" || true
+          echo
+          python3 tools/r8-coverage.py "$metadata"
