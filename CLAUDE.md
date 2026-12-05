@@ -9,7 +9,7 @@ Requires the .NET 11 SDK. `Directory.Build.props` sets `TreatWarningsAsErrors` a
 
 ```bash
 dotnet test tests/SolsticaKalendaro.Core.Tests     # core library + test suite
-dotnet test tests/SolsticaKalendaro.App.Tests      # the app's date wording and acknowledgements, in four languages
+dotnet test tests/SolsticaKalendaro.App.Tests      # the app's words, in four languages
 dotnet test tests/SolsticaKalendaro.Core.Tests --filter FullyQualifiedName~EveryDayRoundTrips
 dotnet build src/SolsticaKalendaro.App -f net11.0-android -t:Run   # deploy to a device
 ```
@@ -295,9 +295,10 @@ view, the detail of one day, the "Go to" panel — a year typed, a period chosen
 in either calendar — Options, Acknowledgements, About, the period, and the introduction. The
 ⋮ menu holds four of them, in this order: Options, How to read it (the introduction),
 Acknowledgements and About; its accessibility hint, `HintMenu`, names all four and changes when
-they do. Everything is pushed on top of the year rather than replacing it, so coming back finds it where the reader left it. A year asked for by name is the exception:
-it opens at its top, and a day asked for opens centred and **marked** (`IsMarked` on the cell or
-the band, an outline because today is a fill and one day can be both). The mark survives
+they do. Everything is pushed on top of the year rather than replacing it, so coming back finds
+it where the reader left it. A year asked for by name is the exception: it opens at its top,
+and a day asked for opens centred and **marked** (`IsMarked` on the cell or the band, an
+outline because today is a fill and one day can be both). The mark survives
 scrolling, the day detail and Today; it goes whenever `ShowYear` builds the rows again.
 `ChoiceRow` draws one line of a list to choose from and `YearField` a year typed into one, and
 both are shared, so the second list — or field — a reader meets reads like the first.
