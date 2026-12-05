@@ -74,13 +74,16 @@
     <value>Iru al la hodiaŭa dato</value>
   </data>
   <data name="HintMenu" xml:space="preserve">
-    <value>Opcioj, kiel legi ĝin kaj pri la apo</value>
+    <value>Opcioj, kiel legi ĝin, dankoj kaj pri la apo</value>
   </data>
   <data name="MenuOptions" xml:space="preserve">
     <value>Opcioj</value>
   </data>
   <data name="MenuHowToRead" xml:space="preserve">
     <value>Kiel legi ĝin</value>
+  </data>
+  <data name="MenuAcknowledgements" xml:space="preserve">
+    <value>Dankoj</value>
   </data>
   <data name="MenuAbout" xml:space="preserve">
     <value>Pri la apo</value>
@@ -465,5 +468,20 @@
   </data>
   <data name="MoreInfo" xml:space="preserve">
     <value>Pliaj informoj ›</value>
+  </data>
+  <data name="SectionEsperanto" xml:space="preserve">
+    <value>Esperanto</value>
+  </data>
+  <data name="AcknowledgementsEsperanto" xml:space="preserve">
+    <value>Al Kataluna Esperanto-Asocio (KEA), kaj tre speciale al Karles Berga, pro la revizio de ĉiuj Esperantaj tekstoj de la apo.</value>
+  </data>
+  <data name="SectionTesting" xml:space="preserve">
+    <value>Provado</value>
+  </data>
+  <data name="AcknowledgementsTesting" xml:space="preserve">
+    <value>Al mia familio, kiu helpis min provi la apon: {0}.</value>
+  </data>
+  <data name="AcknowledgementsTesters" xml:space="preserve">
+    <value>Adrià, Alba, Albert, Amanda, la Andreuoj, Anna, Emma, Gerard, la Josepoj, Maria, Marina, Marta, Montse kaj Roser</value>
   </data>
 </root>

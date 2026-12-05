@@ -9,7 +9,7 @@ Requires the .NET 11 SDK. `Directory.Build.props` sets `TreatWarningsAsErrors` a
 
 ```bash
 dotnet test tests/SolsticaKalendaro.Core.Tests     # core library + test suite
-dotnet test tests/SolsticaKalendaro.App.Tests      # the app's date wording, in four languages
+dotnet test tests/SolsticaKalendaro.App.Tests      # the app's words, in four languages
 dotnet test tests/SolsticaKalendaro.Core.Tests --filter FullyQualifiedName~EveryDayRoundTrips
 dotnet build src/SolsticaKalendaro.App -f net11.0-android -t:Run   # deploy to a device
 ```
@@ -292,10 +292,13 @@ Play's Data safety form before the release.
 
 `src/SolsticaKalendaro.App` is the Android app, all of it under one `NavigationPage`: the year
 view, the detail of one day, the "Go to" panel — a year typed, a period chosen, or a day named
-in either calendar — Options, About, the period, and the introduction. Everything is pushed on top of the year rather than replacing
-it, so coming back finds it where the reader left it. A year asked for by name is the exception:
-it opens at its top, and a day asked for opens centred and **marked** (`IsMarked` on the cell or
-the band, an outline because today is a fill and one day can be both). The mark survives
+in either calendar — Options, Acknowledgements, About, the period, and the introduction. The
+⋮ menu holds four of them, in this order: Options, How to read it (the introduction),
+Acknowledgements and About; its accessibility hint, `HintMenu`, names all four and changes when
+they do. Everything is pushed on top of the year rather than replacing it, so coming back finds
+it where the reader left it. A year asked for by name is the exception: it opens at its top,
+and a day asked for opens centred and **marked** (`IsMarked` on the cell or the band, an
+outline because today is a fill and one day can be both). The mark survives
 scrolling, the day detail and Today; it goes whenever `ShowYear` builds the rows again.
 `ChoiceRow` draws one line of a list to choose from and `YearField` a year typed into one, and
 both are shared, so the second list — or field — a reader meets reads like the first.
@@ -319,6 +322,13 @@ the proposal it implements, and the licences. It shows no signing fingerprint �
 its own verifies nothing, and the check belongs before installing, against the README. `Links`
 holds the repository and releases URLs; the article's own stays in the core beside the version
 it belongs to, and is not copied.
+
+`AcknowledgementsPage` thanks who helped, in About's style and nothing else: a title and two
+sections, the Esperanto's review by Karles Berga and the KEA, and the family who tested the app,
+with no button and no link. The testers are a string of their own per language,
+`AcknowledgementsTesters`, because two entries carry that language's article and plural; the
+names are first names only, of the people who agreed to appear, and are not to be added to
+without asking them. Like About, a rebuild leaves it behind and returns to the year.
 
 `PeriodPage` says one row of section 9.3 in sentences — the seasons' days, the blocks' widths,
 and what changed when the period began — with arrows that walk the table on the page itself and
@@ -480,7 +490,9 @@ period, the table tiles 2000–10000 without gap or overlap. New conversion code
 covered the same way — assert the invariant across all periods rather than spot-checking dates.
 
 `tests/SolsticaKalendaro.App.Tests` covers the app's date wording, in all four languages and
-in every place a screen shows a Gregorian date. **The app cannot be referenced** — it is a
+in every place a screen shows a Gregorian date, and the acknowledgements: every string of that
+page in every language's own file, and the same fourteen testers in the same order once each
+language's article and plural are taken off. **The app cannot be referenced** — it is a
 MAUI Android project, and these tests run wherever the core's do — so the project links in
 `GregorianDates.cs` and embeds the four `AppStrings*.resx` beside it, with the app's
 `RootNamespace` so that the templates are found under the names the app looks them up by.

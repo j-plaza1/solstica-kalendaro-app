@@ -75,13 +75,17 @@
     <value>Va a la data d'avui</value>
   </data>
   <data name="HintMenu" xml:space="preserve">
-    <value>Opcions, com es llegeix i quant a</value>
+    <value>Opcions, com es llegeix, agraïments i quant a</value>
   </data>
   <data name="MenuOptions" xml:space="preserve">
     <value>Opcions</value>
   </data>
   <data name="MenuHowToRead" xml:space="preserve">
     <value>Com es llegeix</value>
+  </data>
+  <data name="MenuAcknowledgements" xml:space="preserve">
+    <value>Agraïments</value>
+    <comment>The menu item, and the title of the page it opens.</comment>
   </data>
   <data name="MenuAbout" xml:space="preserve">
     <value>Quant a</value>
@@ -507,5 +511,23 @@
   <data name="MoreInfo" xml:space="preserve">
     <value>Més informació ›</value>
     <comment>On a message, the way to the introduction.</comment>
+  </data>
+  <data name="SectionEsperanto" xml:space="preserve">
+    <value>Esperanto</value>
+  </data>
+  <data name="AcknowledgementsEsperanto" xml:space="preserve">
+    <value>A l'Associació Catalana d'Esperanto (KEA), i molt especialment a Karles Berga, per la revisió de tots els textos en esperanto de l'app.</value>
+    <comment>Thanks for the review of the Esperanto. The names of the association and of the person are as they agreed to appear.</comment>
+  </data>
+  <data name="SectionTesting" xml:space="preserve">
+    <value>Proves</value>
+  </data>
+  <data name="AcknowledgementsTesting" xml:space="preserve">
+    <value>A la meva família, que m'ha ajudat a provar l'app: {0}.</value>
+    <comment>{0} is AcknowledgementsTesters, the list of names.</comment>
+  </data>
+  <data name="AcknowledgementsTesters" xml:space="preserve">
+    <value>Adrià, Alba, Albert, Amanda, els Andreus, Anna, Emma, Gerard, els Joseps, Maria, Marina, Marta, Montse i Roser</value>
+    <comment>First names only, of those who agreed to appear, in alphabetical order leaving the article aside. Two of them carry the article and plural of each language; the rest are the same in all four.</comment>
   </data>
 </root>
