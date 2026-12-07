@@ -24,6 +24,7 @@ keywords:
   - Android
 license: MIT
 version: 2.1.1.1
+doi: 10.5281/zenodo.24943781
 date-released: 2026-12-07
 references:
   - type: report
@@ -34,5 +35,6 @@ references:
       - family-names: Plaza Alonso
         given-names: Javier
         orcid: https://orcid.org/0009-0009-3908-3759
-    doi: 10.5281/zenodo.22129891
+    doi: 10.5281/zenodo.22755480
+    version: "2.1"
     license: CC-BY-4.0

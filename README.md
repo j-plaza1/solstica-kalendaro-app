@@ -1,5 +1,7 @@
 # Solstica Kalendaro
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24943781.svg)](https://doi.org/10.5281/zenodo.24943781)
+
 A dual-calendar app for Android: today's date shown simultaneously in the Gregorian
 calendar and in the *Solstica Kalendaro*, a proposed perpetual solar calendar anchored
 at the December solstice and calibrated to the real lengths of the seasons.
